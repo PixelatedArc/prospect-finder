@@ -1,5 +1,5 @@
 /**
- * Prospect Finder - Google Sheet + Gmail connector.
+ * ZFR Cold Reachout Agent - Google Sheet + Gmail connector.
  * Paste this into Extensions > Apps Script of your outreach sheet, then
  * Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
  *
@@ -50,7 +50,7 @@ function myAddresses() {
 }
 
 function doGet() {
-  return out({ ok: true, app: 'Prospect Finder connector' });
+  return out({ ok: true, app: 'ZFR Cold Reachout Agent connector' });
 }
 
 function doPost(e) {

@@ -1,13 +1,14 @@
-PROSPECT FINDER
-===============
+ZFR COLD REACHOUT AGENT
+=======================
+by Hasan Zafar - Webflow & Framer Developer
 
 Works on any Windows 10/11 PC. Nothing to install, no Node.js, no Claude needed.
 
 SET UP ON A NEW PC
-  1. Copy this whole "Prospect Finder App" folder to the PC
+  1. Copy this whole "ZFR Cold Reachout Agent" folder to the PC
      (somewhere it will stay, e.g. Documents).
   2. Double-click "Create Desktop Shortcut.bat".
-  3. A "Prospect Finder" icon appears on the desktop. Open it.
+  3. A "ZFR Cold Reachout Agent" icon appears on the desktop. Open it.
 
   If you move this folder later, run "Create Desktop Shortcut.bat" again.
   If Windows shows "Windows protected your PC", click More info > Run anyway.
@@ -160,6 +161,13 @@ LIMITS BUILT IN SO YOUR MAIL STAYS OUT OF SPAM
   before your first send. Short version: start with 5 to 10 a day,
   send on weekdays, reply fast to anyone who answers, and move to a
   separate outreach domain on Google Workspace once this works.
+
+UPGRADING FROM "PROSPECT FINDER"
+  This app used to be called Prospect Finder. On its first start the new
+  version copies your old settings (sheet connection, name, templates and
+  offers) across, so there is nothing to set up again. Running "Create
+  Desktop Shortcut.bat" replaces the old desktop icon with the new one.
+  You can then delete the old Prospect Finder folder.
 
 IF YOU CONNECTED THE SHEET BEFORE THIS VERSION
   Press "Copy the connector code" in the app, paste it over the old

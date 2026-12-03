@@ -74,6 +74,21 @@ function ensureKey() {
 }
 const connOf = (s) => (s.connUrl ? { url: s.connUrl, key: s.connKey } : null);
 
+/**
+ * The app used to be called "Prospect Finder", which kept its settings in %APPDATA%\Prospect Finder.
+ * On the first start under the new name, copy that settings file across so the sheet connection,
+ * templates and offers carry over. The old folder is left alone.
+ */
+function carryOverOldSettings() {
+  try {
+    if (fs.existsSync(settingsFile())) return;
+    const old = path.join(app.getPath('appData'), 'Prospect Finder', 'settings.json');
+    if (!fs.existsSync(old)) return;
+    fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
+    fs.copyFileSync(old, settingsFile());
+  } catch (e) {}
+}
+
 /** Removes everything Chromium left behind from earlier sessions, except the settings file. */
 function wipeLeftovers() {
   const dir = app.getPath('userData');
@@ -97,7 +112,7 @@ function createMain() {
     height: process.env.PROSPECT_SHOT ? 1900 : 840,
     minWidth: 760,
     minHeight: 560,
-    title: 'Prospect Finder',
+    title: 'ZFR Cold Reachout Agent',
     icon: path.join(__dirname, 'assets', 'icon.png'),
     autoHideMenuBar: true,
     backgroundColor: '#eef2ff',
@@ -139,7 +154,9 @@ function createMain() {
 // ---------- The browsing window (an ordinary visible browser page, memory-only session) ----------
 function openBrowser(show) {
   const ses = session.fromPartition('prospect-browsing'); // no "persist:" prefix = nothing written to disk
-  ses.setUserAgent(ses.getUserAgent().replace(/\s(Electron|prospect-finder|ProspectFinder|Prospect Finder)\/\S+/gi, ''));
+  // Look like a normal Chrome: drop the Electron and app-name tokens from the browser's name.
+  const appToken = new RegExp('\\s' + app.getName().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\/\\S+', 'gi');
+  ses.setUserAgent(ses.getUserAgent().replace(appToken, '').replace(/\s(Electron|prospect-finder|zfr-cold-reachout-agent|Prospect Finder)\/\S+/gi, ''));
   ses.setPermissionRequestHandler((wc, permission, cb) => cb(false));
   ses.removeAllListeners('will-download');
   ses.on('will-download', (e) => e.preventDefault());
@@ -152,7 +169,7 @@ function openBrowser(show) {
     x: area.x + area.width - width - 10,
     y: area.y + 10,
     show,
-    title: 'Prospect Finder - browser',
+    title: 'ZFR Cold Reachout Agent - browser',
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'assets', 'icon.png'),
     webPreferences: { session: ses, contextIsolation: true, nodeIntegration: false, sandbox: true },
@@ -562,6 +579,7 @@ ipcMain.handle('open', (e, target) => (/^https:\/\//.test(target) ? shell.openEx
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
+  carryOverOldSettings();
   wipeLeftovers();
   app.on('second-instance', () => {
     if (mainWin) {

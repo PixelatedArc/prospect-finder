@@ -1,10 +1,10 @@
 {
-  "name": "prospect-finder",
-  "productName": "Prospect Finder",
-  "version": "1.0.0",
+  "name": "zfr-cold-reachout-agent",
+  "productName": "ZFR Cold Reachout Agent",
+  "version": "1.1.0",
   "description": "Finds weak local-business websites from Google Maps and logs them to a Google Sheet",
   "main": "main.js",
-  "author": "Devdwell",
+  "author": "Hasan Zafar",
   "license": "UNLICENSED",
   "private": true,
   "scripts": {
@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "com.devdwell.prospectfinder",
-    "productName": "Prospect Finder",
+    "productName": "ZFR Cold Reachout Agent",
     "directories": { "output": "dist" },
     "files": ["main.js", "preload.js", "engine/**/*", "apps-script/**/*", "src/**/*", "assets/**/*"],
     "win": {

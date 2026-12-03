@@ -1,4 +1,8 @@
-# Prospect Finder
+# ZFR Cold Reachout Agent
+
+by **Hasan Zafar** · Webflow & Framer Developer
+
+*Formerly called Prospect Finder. See [Upgrading from Prospect Finder](#upgrading-from-prospect-finder).*
 
 A Windows desktop app that finds local businesses with weak websites and helps you reach them.
 
@@ -19,7 +23,7 @@ Nothing is stored on the PC except one small settings file. Everything else live
 
 - [Install on a new PC](#install-on-a-new-pc-no-coding-needed)
 - [Connect it to your Google Sheet and Gmail](#connect-it-to-your-google-sheet-and-gmail)
-- [Updating to a new version](#updating-to-a-new-version)
+- [Updating to a new version](#updating-to-a-new-version) (and [upgrading from Prospect Finder](#upgrading-from-prospect-finder))
 - [How the process works](#how-the-process-works)
 - [Running a search](#running-a-search)
 - [What each check means](#what-each-check-means)
@@ -39,9 +43,9 @@ Nothing is stored on the PC except one small settings file. Everything else live
 
 ## Install on a new PC (no coding needed)
 
-1. Go to this repository's **Releases** page (right-hand side on GitHub) and download **Prospect-Finder-Windows.zip** from the latest release.
-2. Right-click the zip, choose **Extract All**, and pick a permanent place such as `Documents\Prospect Finder`. Do not run it from inside the zip.
-3. Open the extracted folder and double-click **Create Desktop Shortcut.bat**. A **Prospect Finder** icon appears on your desktop. (The script also clears Windows' "downloaded from the internet" flag on the app files so they open normally.)
+1. Go to this repository's **Releases** page (right-hand side on GitHub) and download **ZFR-Cold-Reachout-Agent-Windows.zip** from the latest release.
+2. Right-click the zip, choose **Extract All**, and pick a permanent place such as `Documents\ZFR Cold Reachout Agent`. Do not run it from inside the zip.
+3. Open the extracted folder and double-click **Create Desktop Shortcut.bat**. A **ZFR Cold Reachout Agent** icon appears on your desktop. (The script also clears Windows' "downloaded from the internet" flag on the app files so they open normally.)
 4. Open the app from that icon.
 
 If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. The app is not code-signed, which is why Windows asks.
@@ -80,9 +84,22 @@ Then fill in **Email settings and template**: your name and a real postal addres
 
 ## Updating to a new version
 
-1. Download the new **Prospect-Finder-Windows.zip** from Releases.
-2. Close the app, then replace the old **App** folder with the new one. Your settings are kept (they live in `%APPDATA%\Prospect Finder`, not in the app folder).
+1. Download the new **ZFR-Cold-Reachout-Agent-Windows.zip** from Releases.
+2. Close the app, then replace the old **App** folder with the new one. Your settings are kept (they live in `%APPDATA%\ZFR Cold Reachout Agent`, not in the app folder).
 3. If the release notes say the connector changed: in the app press **Copy the connector code**, paste it over the code in Apps Script, then **Deploy > Manage deployments > pencil (Edit) > Version: New version > Deploy**. The web app link stays the same, so the app needs no change.
+
+### Upgrading from Prospect Finder
+
+This app used to be called **Prospect Finder**. From version 1.1.0 it is named **ZFR Cold Reachout Agent**, with a new icon and the ZFR brand in the window header.
+
+1. Download **ZFR-Cold-Reachout-Agent-Windows.zip** from the latest release and extract it as above.
+2. Double-click **Create Desktop Shortcut.bat**. It adds the new icon and removes the old **Prospect Finder** shortcut.
+3. Open the app. On its first start it copies your old settings from `%APPDATA%\Prospect Finder` (sheet connection, name, address, templates and offers), so there is nothing to set up again. The old folder is left as it was.
+4. Once the new app works, delete the old Prospect Finder folder.
+
+The connector in your Google Sheet does not need to change, and your sheet, tabs and serial numbers stay the same.
+
+### Older connector
 
 If the app ever says *"Your sheet has an older connector"*, do step 3. The current connector is version 7. Older date tabs are upgraded automatically (a `#` column and any new columns are added).
 
@@ -331,7 +348,7 @@ Outside the US, create drafts and check each site before sending. The app shows 
 
 ## Privacy: what is kept on the PC
 
-- **Only one file:** `%APPDATA%\Prospect Finder\settings.json`. It holds your sheet connection and private key, your last search, your skip list, your name and address, your daily limit, your templates and your offers. Only values you changed are saved, so improved defaults arrive with updates.
+- **Only one file:** `%APPDATA%\ZFR Cold Reachout Agent\settings.json`. It holds your sheet connection and private key, your last search, your skip list, your name and address, your daily limit, your templates and your offers. Only values you changed are saved, so improved defaults arrive with updates.
 - **No results on the PC:** every run goes straight to your Google Sheet. If the sheet is not connected, results exist only on screen until you use **Copy rows**.
 - **No browsing data:** the browser keeps its session in memory only, its cookies and cache are erased after every run, and anything left from earlier sessions is removed when the app starts.
 - The browser window blocks pop-ups, downloads and permission requests (camera, location...), and its sound is muted. The main app window cannot navigate away from the app.
@@ -367,7 +384,9 @@ npm start          # run the app
 npm run build      # build it into dist\win-unpacked
 ```
 
-To make a release zip: copy `dist\win-unpacked` into a folder named `App` and add `create-shortcuts.ps1` (from `release-extras\App`) inside it. Put `Create Desktop Shortcut.bat` and `READ ME.txt` (from `release-extras`) next to the `App` folder, zip the whole folder as `Prospect-Finder-Windows.zip`, and attach it to a new GitHub release.
+To make a release zip: copy `dist\win-unpacked` into a folder named `App` and add `create-shortcuts.ps1` (from `release-extras\App`) inside it. Put `Create Desktop Shortcut.bat` and `READ ME.txt` (from `release-extras`) next to the `App` folder, zip the whole folder as `ZFR-Cold-Reachout-Agent-Windows.zip`, and attach it to a new GitHub release.
+
+The repository keeps its original name (`prospect-finder`); only the app was renamed.
 
 If the app quits straight away when started from VS Code's terminal, run `Remove-Item Env:ELECTRON_RUN_AS_NODE` first.
 
@@ -397,4 +416,4 @@ If the app quits straight away when started from VS Code's terminal, run `Remove
 | `engine/periods.js` | Date ranges for loading earlier runs |
 | `apps-script/Code.gs` | The connector (version 7) pasted into the Google Sheet; the app fills in the private key when you copy it |
 | `release-extras/` | Files that go into the release zip next to the `App` folder |
-| `assets/icon.png` | App icon |
+| `assets/icon.png` | App icon (the ZFR monogram) |

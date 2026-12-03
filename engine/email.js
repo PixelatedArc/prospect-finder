@@ -170,7 +170,7 @@ function greetingFrom(ownerName) {
 }
 
 // Until you confirm your real offers, replies carry this instead of placeholder prices.
-const OFFER_NOT_SET = '[YOUR OFFER GOES HERE: set your two offers and prices under "Email settings and template" in Prospect Finder and tick "Use these offers in replies". Or delete this line and suggest a quick call instead.]';
+const OFFER_NOT_SET = '[YOUR OFFER GOES HERE: set your two offers and prices under "Email settings and template" in ZFR Cold Reachout Agent and tick "Use these offers in replies". Or delete this line and suggest a quick call instead.]';
 
 function offerText(s) {
   if (!s || !s.offersReady) return OFFER_NOT_SET;
