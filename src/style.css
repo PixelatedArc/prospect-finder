@@ -208,3 +208,8 @@ pre { background: var(--field); border-radius: 8px; padding: 8px 10px; }
 #pipeCard .resultHead { margin-bottom: 4px; }
 #pipeMsg { margin: 4px 0 0; }
 .grid.three + .grid.three { margin-top: 12px; }
+/* Phone numbers: one per line, whose number first. */
+td.phones { min-width: 190px; font-size: 12px; }
+td.phones .phone { display: block; white-space: nowrap; }
+td.phones .phone b { font-weight: 600; }
+.phoneLine { margin: 4px 0 8px; color: var(--text); }

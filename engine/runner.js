@@ -4,6 +4,7 @@
 const J = require('./judge');
 const X = require('./extras');
 const report = require('./report');
+const P = require('./phones');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const NOT_A_SITE = /(^|\.)(facebook|instagram|yelp|linktr|google|business\.site|yellowpages|nextdoor|zocdoc|healthgrades|opencare|vagaro|booksy|squareup|square\.site|calendly|linkedin|twitter|x|tiktok|youtube|bbb|angi|thumbtack|homeadvisor|houzz|doctible|localmed)\.(com|org|ee|site|me)$/i;
@@ -34,6 +35,7 @@ class Stopped extends Error {}
 
 async function run(browser, opts, emit, isStopped) {
   const { niche, city } = opts;
+  const country = opts.country || 'US';
   const count = Math.min(10, Math.max(1, Number(opts.count) || 8));
   const skipTop = Math.max(0, Number(opts.skipTop == null ? 3 : opts.skipTop));
   const knownDomains = new Set((opts.knownDomains || []).map((d) => d.toLowerCase()));
@@ -97,6 +99,7 @@ async function run(browser, opts, emit, isStopped) {
     if (!website || NOT_A_SITE.test(domainOf(website))) {
       const row = blankRow(name, 'no website');
       if (website) row.other = `only link is ${domainOf(website)}`;
+      row.contacts = P.collect([], place, country, name); // no website, but the Google number is still worth having
       rows.push(row);
       emit({ type: 'row', row });
       log(`#${item.rank} ${name}: no website`);
@@ -113,11 +116,12 @@ async function run(browser, opts, emit, isStopped) {
     emit({ type: 'status', msg: `#${item.rank} ${name}: checking ${domain} (${audited + 1} of ${count})` });
     let row;
     try {
-      row = await auditSite(browser, { name, website, niche, place }, check, (m) => emit({ type: 'status', msg: `#${item.rank} ${name}: ${m}` }));
+      row = await auditSite(browser, { name, website, niche, place, country }, check, (m) => emit({ type: 'status', msg: `#${item.rank} ${name}: ${m}` }));
     } catch (e) {
       if (e instanceof Stopped) throw e;
       row = blankRow(name, website);
       row.other = `could not check (${String(e.message || e).slice(0, 80)})`;
+      row.contacts = P.collect([], place, country, name);
     }
     row.rating = item.rating || '';
     row.reviews = item.reviews || 0;
@@ -132,7 +136,7 @@ async function run(browser, opts, emit, isStopped) {
     emit({ type: 'row', row });
     if (row.audited) {
       audited++;
-      log(`#${item.rank} ${name}: FAQ ${row.faq}, service pages ${row.service}, schema ${row.schema} -> ${row.weak} | mobile ${X.formatMobile(row.mobile) || '?'} | tap to call ${X.formatTap(row.tap) || '?'} | phone ${X.formatPhone(row.phone) || '?'}`);
+      log(`#${item.rank} ${name}: FAQ ${row.faq}, service pages ${row.service}, schema ${row.schema} -> ${row.weak} | mobile ${X.formatMobile(row.mobile) || '?'} | tap to call ${X.formatTap(row.tap) || '?'} | phone ${X.formatPhone(row.phone) || '?'} | ${row.contacts.length} number(s)`);
     } else {
       log(`#${item.rank} ${name}: ${row.other}`);
     }
@@ -151,12 +155,12 @@ async function run(browser, opts, emit, isStopped) {
 function blankRow(name, website) {
   return { niche: '', name, website, faq: '', service: '', schema: '', other: '', schemaDetail: '', weak: '', agency: '', email: '', score: '', audited: false, fails: 0,
     ownerName: '', greeting: '', rating: '', reviews: 0, priority: '', priorityScore: 0, status: '', statusDate: '', summary: '',
-    mobile: null, tap: null, phone: null };
+    mobile: null, tap: null, phone: null, contacts: [] };
 }
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-async function auditSite(browser, { name, website, niche, place }, check, status) {
+async function auditSite(browser, { name, website, niche, place, country }, check, status) {
   const row = blankRow(name, website);
   const origin = new URL(website).origin;
 
@@ -225,13 +229,24 @@ async function auditSite(browser, { name, website, niche, place }, check, status
     if (cp && !cp.loadError && !cp.blocked) pages.push(cp);
   }
 
+  // A team, staff or locations page: where named and per-branch phone numbers usually are.
+  const visited = new Set(pages.map((p) => new URL(p.url).pathname.replace(/\/+$/, '') || '/'));
+  const people = pages.flatMap((p) => p.links.internal).find((l) => !visited.has(l.path) &&
+    /(^|\/)(our-)?(team|staff|people|doctors?|dentists?|providers|physicians|attorneys|lawyers|locations?|offices)(\/|$)|(^|\/)meet-/i.test(l.path));
+  if (people) {
+    const tp = await visit(origin + people.path, 'opening the team or locations page');
+    if (tp && !tp.loadError && !tp.blocked) pages.push(tp);
+  }
+
   // The homepage again, the way a phone sees it: does it fit the screen, and can people tap to call?
   check();
   status('checking the site on a phone');
   const phoneView = browser.asPhone ? await browser.asPhone(home.url, 'window.__prospect.mobileCheck()').catch(() => null) : null;
   row.mobile = X.judgeMobile(phoneView);
   row.tap = X.judgeTap(phoneView);
-  row.phone = X.judgePhone(pages, place && place.phone, place && place.phoneText);
+  row.contacts = P.collect(pages, place, country, name);
+  // The phone check compares Google with the website's own numbers, leaving out fax lines and the agency's number.
+  row.phone = X.judgePhone([{ phones: P.forCheck(row.contacts) }], place && place.phone, place && place.phoneText);
 
   const svc = J.judgeService(candidates, servicePage);
   const faq = J.judgeFaq(pages, faqPage);
@@ -263,7 +278,7 @@ async function auditSite(browser, { name, website, niche, place }, check, status
 // adds a "#" serial number column first, and creates any column a tab does not have yet.
 const HEADERS = ['Niche', 'Business Name', 'Website', 'FAQ', 'Service Page', 'Schema', 'Other Issue', 'Schema Detail',
   'Weak? (fails of 3)', 'Agency Credit', 'Owner Email', 'Weak Sites Score', 'Owner Name', 'Google Rating', 'Priority', 'Status',
-  'Status Date', 'Mobile', 'Tap to Call', 'Phone vs Google', 'Audit Summary'];
+  'Status Date', 'Mobile', 'Tap to Call', 'Phone vs Google', 'Phone Numbers', 'Audit Summary'];
 
 // Text taken from websites must never be read as a formula by Sheets or Excel.
 const safeCell = (v) => {
@@ -273,6 +288,6 @@ const safeCell = (v) => {
 
 const toSheetRow = (r) => [r.niche, r.name, r.website, r.faq, r.service, r.schema, r.other, r.schemaDetail, r.weak, r.agency, r.email, r.score,
   r.ownerName, r.rating ? `${r.rating} (${r.reviews})` : '', r.priority, r.status, r.statusDate,
-  X.formatMobile(r.mobile), X.formatTap(r.tap), X.formatPhone(r.phone), r.summary].map(safeCell);
+  X.formatMobile(r.mobile), X.formatTap(r.tap), X.formatPhone(r.phone), P.format(r.contacts), r.summary].map(safeCell);
 
 module.exports = { run, Stopped, HEADERS, toSheetRow, domainOf };

@@ -20,7 +20,7 @@ var SCORE_TAB = 'Scorecard';
 // order keep working; missing columns are added at the end and "#" is inserted as column A.
 var HEADERS = ['#', 'Niche', 'Business Name', 'Website', 'FAQ', 'Service Page', 'Schema', 'Other Issue', 'Schema Detail',
   'Weak? (fails of 3)', 'Agency Credit', 'Owner Email', 'Weak Sites Score', 'Owner Name', 'Google Rating', 'Priority',
-  'Status', 'Status Date', 'Mobile', 'Tap to Call', 'Phone vs Google', 'Audit Summary'];
+  'Status', 'Status Date', 'Mobile', 'Tap to Call', 'Phone vs Google', 'Phone Numbers', 'Audit Summary'];
 // What app versions before connector v6 sent, in this order.
 var OLD_HEADERS = ['Niche', 'Business Name', 'Website', 'FAQ', 'Service Page', 'Schema', 'Other Issue', 'Schema Detail',
   'Weak? (fails of 3)', 'Agency Credit', 'Owner Email', 'Weak Sites Score', 'Owner Name', 'Google Rating', 'Priority',
@@ -28,7 +28,7 @@ var OLD_HEADERS = ['Niche', 'Business Name', 'Website', 'FAQ', 'Service Page', '
 var FIELD = { id: '#', context: 'Niche', name: 'Business Name', website: 'Website', faq: 'FAQ', service: 'Service Page', schema: 'Schema',
   other: 'Other Issue', schemaDetail: 'Schema Detail', weak: 'Weak? (fails of 3)', agency: 'Agency Credit', email: 'Owner Email',
   score: 'Weak Sites Score', owner: 'Owner Name', rating: 'Google Rating', priority: 'Priority', status: 'Status', statusDate: 'Status Date',
-  mobile: 'Mobile', tap: 'Tap to Call', phone: 'Phone vs Google', summary: 'Audit Summary' };
+  mobile: 'Mobile', tap: 'Tap to Call', phone: 'Phone vs Google', phones: 'Phone Numbers', summary: 'Audit Summary' };
 var LOG_HEADERS = ['Date', 'Business', 'Email', 'Subject', 'Status', 'Search', 'Sent On', 'Follow-up On', 'Replied On', 'Reply', 'Updated'];
 var STATUSES = ['drafted', 'sent', 'follow-up drafted', 'follow-up sent', 'replied', 'call booked', 'won', 'lost', 'not interested', 'bounced'];
 var YOURS = { 'call booked': 1, 'won': 1, 'lost': 1 }; // statuses you set by hand; never overwritten
@@ -63,7 +63,7 @@ function doPost(e) {
     }
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     switch (body.action) {
-      case 'ping': return out({ ok: true, name: ss.getName(), url: ss.getUrl(), version: 7 });
+      case 'ping': return out({ ok: true, name: ss.getName(), url: ss.getUrl(), version: 8 });
       case 'report': return out(actionReport(ss, body));
       case 'domains': return out(actionDomains(ss));
       case 'append': return out(actionAppend(ss, body));
@@ -217,7 +217,7 @@ function allProspects(ss) {
         faq: get(r, 'faq'), service: get(r, 'service'), schema: get(r, 'schema'), other: get(r, 'other'), schemaDetail: get(r, 'schemaDetail'),
         rating: get(r, 'rating'), weak: get(r, 'weak'), agency: get(r, 'agency'), emailCell: get(r, 'email'), email: emailOf(get(r, 'email')),
         owner: get(r, 'owner'), priority: get(r, 'priority'), status: get(r, 'status').trim(),
-        mobile: get(r, 'mobile'), tap: get(r, 'tap'), phone: get(r, 'phone'), summary: get(r, 'summary')
+        mobile: get(r, 'mobile'), tap: get(r, 'tap'), phone: get(r, 'phone'), phones: get(r, 'phones'), summary: get(r, 'summary')
       });
     });
   });
@@ -228,7 +228,7 @@ function allProspects(ss) {
 function publicRow(p) {
   return { id: p.id, tab: p.tab, context: p.context, name: p.name, website: p.website, faq: p.faq, service: p.service, schema: p.schema,
     other: p.other, schemaDetail: p.schemaDetail, weak: p.weak, agency: p.agency, email: p.emailCell, ownerName: p.owner, rating: p.rating,
-    priority: p.priority, status: p.status, mobile: p.mobile, tap: p.tap, phone: p.phone, summary: p.summary };
+    priority: p.priority, status: p.status, mobile: p.mobile, tap: p.tap, phone: p.phone, phones: p.phones, summary: p.summary };
 }
 
 /** For each search, the competitor whose site passed every check, the best reviewed first (named in the email). */
@@ -267,13 +267,13 @@ function actionWeakRows(ss, body) {
   var wanted = {};
   asked.forEach(function (t) { if (tabs.indexOf(t) > -1) wanted[t] = true; });
   var picked = Object.keys(wanted);
-  if (!picked.length) return { ok: true, version: 7, tabs: tabs, tab: null, picked: [], rows: [] };
+  if (!picked.length) return { ok: true, version: 8, tabs: tabs, tab: null, picked: [], rows: [] };
   upgradeAll(ss);
   var all = allProspects(ss);
   var strongFor = strongBySearch(all);
   var rows = all.filter(function (p) { return wanted[p.tab] && /^WEAK \(/.test(String(p.weak)); })
     .map(function (p) { var r = publicRow(p); r.strong = strongFor(p); return r; });
-  return { ok: true, version: 7, tabs: tabs, tab: picked.length === 1 ? picked[0] : null, picked: picked, rows: rows };
+  return { ok: true, version: 8, tabs: tabs, tab: picked.length === 1 ? picked[0] : null, picked: picked, rows: rows };
 }
 
 /** Finds a business by serial number, email address, website or part of its name, for its audit report. */
@@ -296,7 +296,7 @@ function actionReport(ss, body) {
   }
   var strongFor = strongBySearch(all);
   var log = readLog(ss);
-  return { ok: true, version: 7, total: hits.length, matches: hits.slice(0, 10).map(function (p) {
+  return { ok: true, version: 8, total: hits.length, matches: hits.slice(0, 10).map(function (p) {
     var r = publicRow(p);
     r.strong = strongFor(p);
     var entry = null;

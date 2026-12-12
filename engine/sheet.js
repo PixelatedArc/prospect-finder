@@ -1,6 +1,7 @@
 // Talks to the Google Sheet (and Gmail) through the Apps Script web app. Nothing is stored on this PC.
 
 const X = require('./extras');
+const P = require('./phones');
 
 const URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/;
 
@@ -86,6 +87,9 @@ function rowFromSheet(r) {
     mobile: X.parseMobile(r.mobile),
     tap: X.parseTap(r.tap),
     phone: X.parsePhone(r.phone),
+    // From connector v8 on: every number found and whose it is.
+    phones: String(r.phones || ''),
+    contacts: P.parseCell(r.phones),
     summary: String(r.summary || ''),
     priority: String(r.priority || ''),
     priorityScore: Number((String(r.priority || '').match(/\((\d+)\)/) || [0, 0])[1]),

@@ -202,6 +202,21 @@ function phoneMobileCell(r) {
   return td;
 }
 
+/** One line per number: who it belongs to, then the number. */
+function phonesCell(list) {
+  const td = document.createElement('td');
+  td.className = 'phones';
+  for (const c of list || []) {
+    const line = document.createElement('span');
+    line.className = 'phone' + (c.kind === 'fax' ? ' muted' : '');
+    const who = document.createElement('b');
+    who.textContent = c.label;
+    line.append(who, document.createTextNode(' ' + c.number));
+    td.appendChild(line);
+  }
+  return td;
+}
+
 function addRow(r) {
   const tr = document.createElement('tr');
   tr.appendChild(cell('', 'sn'));
@@ -247,6 +262,7 @@ function addRow(r) {
   tr.appendChild(cell(r.schemaDetail, 'detail'));
   tr.appendChild(cell(r.agency));
   tr.appendChild(cell([r.ownerName, r.email].filter(Boolean).join(' · ')));
+  tr.appendChild(phonesCell(r.contacts));
   tr.appendChild(cell(r.other));
   $('rows').appendChild(tr);
 }
@@ -734,6 +750,9 @@ function openReport(m) {
   const bits = [m.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''), m.context, m.tab, m.email || 'no email found'];
   if (m.logStatus || m.status) bits.push(`status: ${m.logStatus || m.status}`);
   $('reportMeta').textContent = bits.filter(Boolean).join('  |  ');
+  // Every number on record, so you can call them while the report is open.
+  $('reportPhones').hidden = !m.phones;
+  $('reportPhones').textContent = m.phones ? `Phone numbers: ${m.phones}` : '';
   $('reportText').value = m.reply;
   $('reportTabReply').classList.add('on');
   $('reportTabReport').classList.remove('on');

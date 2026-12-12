@@ -510,7 +510,7 @@ ipcMain.handle('report:find', async (e, query) => {
       matches: r.matches.map((m) => {
         const built = reportFor(m);
         const email = (String(m.email || '').match(/^([^\s@]+@[^\s@()]+)/) || [])[1] || '';
-        return { id: m.id, name: m.name, website: m.website, tab: m.tab, context: m.context, weak: m.weak, email, status: m.status, logStatus: m.logStatus,
+        return { id: m.id, name: m.name, website: m.website, tab: m.tab, context: m.context, weak: m.weak, email, status: m.status, logStatus: m.logStatus, phones: m.phones || '',
           report: built.text, reply: built.reply };
       }),
     };

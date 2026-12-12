@@ -352,25 +352,97 @@ audit: async () => {
   each('\\b(' + NAME + '),?\\s+(?:[Oo]wner|[Ff]ounder|[Pp]resident|CEO|Managing Partner|Principal)\\b', (m) => addPerson(m[1], 'owner', 4));
   const peopleList = [...people.values()].sort((a, b) => b.score - a.score).slice(0, 8);
 
-  // ---------- Phone numbers: tap-to-call links and US-style numbers in the text ----------
-  const phones = [];
-  const addPhone = (raw, display, source) => {
-    const digits = String(raw || '').replace(/\D/g, '');
-    if (digits.length < 9 || digits.length > 13) return;
-    const same = phones.find((p) => p.digits.slice(-9) === digits.slice(-9));
-    if (same) {
-      same.count++;
-      if (source === 'tel') same.tel = true;
-      return;
+  // ---------- Phone numbers, with the words around each one ----------
+  // Raw candidates only: engine/phones.js checks them for the chosen country (dates and IDs drop out
+  // there) and works out whose number each one is from the text collected here.
+  const phoneCandidates = [];
+  const CARD = 'li, article, tr, dd, [class*="card" i], [class*="team" i], [class*="member" i], [class*="staff" i], [class*="location" i], ' +
+    '[class*="doctor" i], [class*="provider" i], [class*="person" i], [class*="profile" i], [class*="office" i], [class*="branch" i], [class*="contact" i]';
+  const FOOTER = 'footer, [role="contentinfo"], #footer, .footer, .site-footer';
+  const BLOCK = 'p, li, dd, td, address, h1, h2, h3, h4, h5, h6, div, section, article';
+  const cardOf = (el) => {
+    for (let c = el.closest(CARD); c && c !== document.body; c = c.parentElement && c.parentElement.closest(CARD)) {
+      const len = clean(c.innerText).length;
+      if (len <= 450) return c; // a contact card, not a whole page section
+      break;
     }
-    phones.push({ digits, display: clean(display || raw).slice(0, 30), tel: source === 'tel', count: 1 });
+    return null;
   };
-  for (const a of document.querySelectorAll('a[href^="tel:" i]')) {
-    const href = decodeURIComponent(a.getAttribute('href') || '').replace(/^tel:/i, '');
-    const text = clean(a.innerText || '');
-    addPhone(href, /\d{3}.*\d{4}/.test(text) ? text.match(/[+(\d][\d\s().+-]{8,}\d/)?.[0] || href : href, 'tel');
+  const headingOf = (card) => {
+    if (!card) return '';
+    const h = card.querySelector('h1, h2, h3, h4, h5, h6, strong, b, [class*="name" i], [class*="title" i]');
+    const t = h ? clean(h.innerText) : '';
+    return t.length <= 60 ? t : '';
+  };
+  const contextFor = (el, raw) => {
+    const block = el.closest(BLOCK) || el;
+    let line = clean(block.innerText || block.textContent);
+    if (line.length > 240) line = clean(el.parentElement ? el.parentElement.innerText : el.innerText).slice(0, 240);
+    const at = line.indexOf(raw);
+    const card = cardOf(el);
+    // What kind of card the number sits on, from its class names and the page address.
+    let cardKind = '';
+    if (card) {
+      const cls = ((card.className && card.className.baseVal !== undefined ? card.className.baseVal : card.className) || '') + ' ' + location.pathname;
+      if (/team|member|staff|doctor|provider|person|profile|bio|physician|attorney|dentist|people/i.test(cls)) cardKind = 'team';
+      else if (/location|office|branch|clinic/i.test(cls)) cardKind = 'location';
+    }
+    return {
+      cardKind,
+      before: (at > -1 ? line.slice(0, at) : line).slice(-90),
+      line: line.slice(0, 240),
+      heading: headingOf(card),
+      card: card ? clean(card.innerText).slice(0, 450) : '',
+      inFooter: !!el.closest(FOOTER),
+      credit: creditRe.test(line) || /\b(web ?site|design|marketing|seo|agency)\b.*\b(by|:)\b/i.test(line),
+    };
+  };
+  const addCandidate = (raw, source, el, extra) => {
+    raw = clean(raw);
+    if (!raw || phoneCandidates.length >= 60) return;
+    creditRe.lastIndex = 0;
+    phoneCandidates.push(Object.assign({ raw, source }, el ? contextFor(el, raw) : { before: '', line: '', heading: '', card: '', inFooter: false, credit: false }, extra || {}));
+  };
+  // Tap-to-call links: the href holds the number, the link or its aria-label often names who it is for.
+  for (const a of document.querySelectorAll('a[href^="tel:" i], a[href^="callto:" i]')) {
+    let href = '';
+    try { href = decodeURIComponent(a.getAttribute('href') || ''); } catch (e) { href = a.getAttribute('href') || ''; }
+    href = href.replace(/^(tel|callto):/i, '').split('?')[0];
+    addCandidate(href, 'tel', a, { label: clean(a.getAttribute('aria-label') || a.title || '').slice(0, 80) });
   }
-  for (const m of flat.matchAll(/(?:\+?1[\s.-]?)?\(?\b[2-9]\d{2}\)?[\s.-]?[2-9]\d{2}[\s.-]?\d{4}\b/g)) addPhone(m[0], m[0], 'text');
+  // Numbers written in the text. Loose on purpose; the country check in phones.js decides.
+  const PHONE_RE = /(?<![\w+])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{1,5}\)[\s.-]?)?\d[\d\s.\-]{5,15}\d(?:\s*(?:ext\.?|x|extension)\s*\d{1,5})?(?![\w])/gi;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement && !n.parentElement.closest('script, style, noscript, template') && /\d{3}/.test(n.textContent)
+      ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+  });
+  for (let n = walker.nextNode(), seen = 0; n && seen < 3000; n = walker.nextNode(), seen++) {
+    for (const m of n.textContent.matchAll(PHONE_RE)) {
+      if (m[0].replace(/\D/g, '').length < 7) continue;
+      if (n.parentElement.closest('a[href^="tel:" i]')) continue; // already taken from the link
+      addCandidate(m[0], 'text', n.parentElement);
+    }
+  }
+  // Schema: the business's own number, a branch, a contact point ("billing") or a named person.
+  for (const nd of nodes) {
+    const tel = [].concat(nd.telephone || []).filter((t) => typeof t === 'string');
+    const types = typesOf(nd);
+    for (const t of tel) {
+      const person = types.some((x) => /^(Person|Physician|IndividualPhysician)$/.test(x)) && typeof nd.name === 'string' ? nd.name : '';
+      const point = types.includes('ContactPoint') && typeof nd.contactType === 'string' ? nd.contactType : '';
+      const branch = types.some((x) => LOCAL.has(x)) && typeof nd.name === 'string' ? nd.name : '';
+      addCandidate(t, 'schema', null, { schemaPerson: person, schemaRole: point, schemaBranch: branch });
+    }
+  }
+  // The older summary used by the "Phone vs Google" check (kept so that check reads the same fields).
+  const phones = [];
+  for (const c of phoneCandidates) {
+    const digits = c.raw.replace(/\D/g, '');
+    if (digits.length < 9 || digits.length > 13) continue;
+    const same = phones.find((p) => p.digits.slice(-9) === digits.slice(-9));
+    if (same) { same.count++; if (c.source === 'tel') same.tel = true; continue; }
+    phones.push({ digits, display: c.raw.slice(0, 30), tel: c.source === 'tel', count: 1 });
+  }
 
   const wordTotal = bodyText.split(/\s+/).length;
   const blocked = wordTotal < 150 &&
@@ -392,6 +464,7 @@ audit: async () => {
     emails: emailList,
     people: peopleList,
     phones: phones.slice(0, 8),
+    phoneCandidates,
     hasContactForm: !!document.querySelector('form textarea, form input[type="email"]'),
   };
 },

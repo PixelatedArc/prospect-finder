@@ -58,6 +58,11 @@ HOW TO USE
        - does the phone number on the site match the Google listing
          (Phone vs Google column)
      It also notes the footer agency credit and any email on the site.
+     It also collects every phone number the business publishes (Google
+     listing and website) and whose number each one is: a person, a branch,
+     or a line such as Appointments, Billing, Text or Fax (Phone Numbers
+     column). Before cold calling, check numbers against your country's
+     Do Not Call / TPS list; see "Sending limits" inside the app.
      Every business gets a serial number in the "#" column of the sheet.
   4. 8 sites take roughly 5 minutes. Leave the browser window alone
      while it runs. If Google asks "I'm not a robot", tick it in that

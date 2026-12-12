@@ -15,6 +15,8 @@ You type a niche and a city (for example *dentist* in *Kansas City MO*). The app
 - tap-to-call on phones
 - whether the phone number on the site matches the Google listing
 
+It also collects **every phone number the business publishes** (on Google and on its website) and, where the site makes it clear, **whose number each one is**: a named person, a branch, or a line such as Appointments, Billing, Text or Fax.
+
 Results go to your Google Sheet, one tab per day, with a serial number for every business. From there the app writes a personal email for each weak site, tracks replies in Gmail, prepares one follow-up, and builds a full audit report for anyone who asks.
 
 Nothing is stored on the PC except one small settings file. Everything else lives in your Google Sheet.
@@ -34,7 +36,7 @@ Nothing is stored on the PC except one small settings file. Everything else live
 - [Audit report on demand](#audit-report-on-demand)
 - [Email settings and templates](#email-settings-and-templates)
 - [Built-in limits and safeguards](#built-in-limits-and-safeguards)
-- [Countries and anti-spam law](#countries-and-anti-spam-law)
+- [Countries and anti-spam law](#countries-and-anti-spam-law) (and [calling the phone numbers](#calling-the-phone-numbers))
 - [Privacy: what is kept on the PC](#privacy-what-is-kept-on-the-pc)
 - [Troubleshooting](#troubleshooting)
 - [For developers](#for-developers-run-or-build-from-source)
@@ -101,7 +103,7 @@ The connector in your Google Sheet does not need to change, and your sheet, tabs
 
 ### Older connector
 
-If the app ever says *"Your sheet has an older connector"*, do step 3. The current connector is version 7. Older date tabs are upgraded automatically (a `#` column and any new columns are added).
+If the app ever says *"Your sheet has an older connector"*, do step 3. The current connector is version 8 (it reads the Phone Numbers column back for the Audit report; older connectors still save the column). Older date tabs are upgraded automatically (a `#` column and any new columns are added).
 
 ---
 
@@ -139,7 +141,7 @@ Press **Run**. A separate browser window opens on the right and:
 1. searches Google Maps for "*niche* in *city*", accepts Google's cookie screen if it appears, scrolls the results, and ignores **Sponsored** listings and duplicates;
 2. skips the top results you chose;
 3. opens each next listing and reads its website and phone number;
-4. checks the website (see below), visiting a few pages: the homepage (and the real homepage if Maps links to a sub-page), the services page, one service page, the FAQ page and the contact or about page;
+4. checks the website (see below), visiting a few pages: the homepage (and the real homepage if Maps links to a sub-page), the services page, one service page, the FAQ page, the contact or about page, and one team, staff or locations page (where named and per-branch phone numbers usually are);
 5. opens the homepage again the way a phone would, to check mobile layout and tap-to-call.
 
 It looks at up to 25 listings past the skipped ones to find enough websites. About 8 sites take roughly 5 minutes. Leave the browser window alone while it runs.
@@ -153,7 +155,7 @@ It looks at up to 25 listings past the skipped ones to find enough websites. Abo
 
 **Stop:** press **Stop** (or close the browser window) to end a run after the current page. Nothing from a stopped run is written to the sheet.
 
-**Results table:** each business appears as soon as it is checked, with its rating and reviews, the three checks, the WEAK / ok result, Priority (hover to see why), phone and mobile problems, schema detail, agency credit, owner name and email, and other issues. Click a website to open it in your normal browser. When the run finishes, the `#` column shows each business's serial number and the score shows "Weak sites: X of Y". **Open Google Sheet** jumps to that day's tab.
+**Results table:** each business appears as soon as it is checked, with its rating and reviews, the three checks, the WEAK / ok result, Priority (hover to see why), phone and mobile problems, schema detail, agency credit, owner name and email, every phone number with whose it is, and other issues. Click a website to open it in your normal browser. When the run finishes, the `#` column shows each business's serial number and the score shows "Weak sites: X of Y". **Open Google Sheet** jumps to that day's tab.
 
 If the sheet is not connected (or writing failed), **Copy rows (paste into the sheet)** copies the results so you can paste them into column A yourself before closing the app.
 
@@ -175,7 +177,7 @@ A site that fails **2 or 3** of these is marked **WEAK (2/3)** or **WEAK (3/3)**
 
 - **Mobile:** the homepage is opened as a 390 px wide phone with touch. If the page is wider than a phone screen it fails, either as "no mobile layout, phones show the shrunken desktop page" or "wider than a phone screen". A site that fits but has a lot of very small text is "yes, but some text is very small".
 - **Tap to Call:** looks for a call link (`tel:` or `callto:`). Results: *yes*, *yes, but only inside the menu*, *yes, but not on the first screen*, or *no*. A call button that stays pinned while scrolling counts as on the first screen.
-- **Phone vs Google:** compares the numbers on the site with the Google listing. Results: *match*, *different* (shows both numbers), *unclear* (several numbers, none is Google's), *not on site* (no number as text) or *no phone on the Google listing*.
+- **Phone vs Google:** compares the numbers on the site with the Google listing. Results: *match*, *different* (shows both numbers), *unclear* (several numbers, none is Google's), *not on site* (no number as text) or *no phone on the Google listing*. Fax numbers and the web agency's number are left out of this check. Numbers are read the way the chosen country writes them, so UK, Irish, Australian and New Zealand numbers are understood as well as US and Canadian ones.
 
 ### What else is collected
 
@@ -184,6 +186,24 @@ A site that fails **2 or 3** of these is marked **WEAK (2/3)** or **WEAK (3/3)**
 - **Owner Name:** the owner, founder or lead doctor, only when the site makes it clear (a wrong name in a greeting is worse than none). Doctors are greeted as "Dr. Lastname", others by first name.
 - **Other Issue:** a website-builder site with no agency, a thin homepage (under 250 words), an old footer copyright year, no H1 heading, no HTTPS.
 - **Google Rating:** stars and number of reviews, for example `4.8 (288)`.
+
+### Phone numbers, and whose number each one is
+
+The **Phone Numbers** column lists every number the business publishes, for example:
+
+`Main (Google listing): (816) 531-1000; Dr. Sarah Lee: (816) 555-0199; Jane Cole: (816) 555-0142; Billing: (816) 555-0177; Text: (816) 555-0188; Fax: (816) 555-0100`
+
+- **Where they come from:** the Google Maps listing (Google shows one number, labelled *Main (Google listing)*) and the website: tap-to-call links, numbers written on the page, and the site's schema code. Pages read: the same ones as the checks, plus one team, staff or locations page.
+- **Whose number it is:**
+  - **A person**, only with real evidence: the site's schema says so, the name has "Dr." or a credential (DDS, MD, Esq...), a job title sits beside it (manager, hygienist, attorney...), or it heads a team or staff card. Two capitalised words alone are never taken as a name, because a wrong name is worse than none.
+  - **A branch**, from the heading of a location card ("Overland Park Office").
+  - **A line**, from the words just before the number: Office, Front desk, Appointments, Billing, Sales, Emergency / after hours, Text, Toll-free, Mobile, Fax.
+  - Otherwise just *Website*. When Google's number is also on the site with a more specific label, both show: *Main (Google listing) · Headingley Office*.
+- **Mobiles** are marked *(mobile)* where the country's numbering shows it (UK, Ireland, Australia, New Zealand; US and Canadian numbers cannot be told apart).
+- **Left out:** the web agency's number in a "website by" line, dates, reference and company numbers (every number is checked against the chosen country's numbering rules).
+- The same number written several ways is listed once. Order: Google's number, people, branches, other lines, fax last. At most 10 per business.
+- Businesses with **no website** still get their Google number, so you can call them.
+- **Cannot be read:** numbers inside images and "click to reveal" numbers. Some sites show a call-tracking number that changes per visitor; the Phone vs Google check flags those as *different*.
 
 ---
 
@@ -212,7 +232,7 @@ Emails are listed best prospects first, so your daily limit is spent on them.
 
 Each run is written to a tab named with that day's date (for example `Nov 16, 2026`); a new day gets a new tab. Batches on the same day are separated by a blank row. The first row of each batch carries the search ("Dentist, Kansas City MO") and the weak-site score.
 
-Columns: **#** (serial number, unique across the whole sheet), Niche, Business Name, Website, FAQ, Service Page, Schema, Other Issue, Schema Detail, Weak? (fails of 3), Agency Credit, Owner Email, Weak Sites Score, Owner Name, Google Rating, Priority, Status, Status Date, Mobile, Tap to Call, Phone vs Google, Audit Summary (the full breakdown for weak sites).
+Columns: **#** (serial number, unique across the whole sheet), Niche, Business Name, Website, FAQ, Service Page, Schema, Other Issue, Schema Detail, Weak? (fails of 3), Agency Credit, Owner Email, Weak Sites Score, Owner Name, Google Rating, Priority, Status, Status Date, Mobile, Tap to Call, Phone vs Google, Phone Numbers, Audit Summary (the full breakdown for weak sites).
 
 **Status** is a dropdown: *drafted*, *sent*, *follow-up drafted*, *follow-up sent*, *replied*, *call booked*, *won*, *lost*, *not interested*, *bounced*. The app updates it as things happen (with the date in Status Date). *call booked*, *won* and *lost* are yours to set; the app never overwrites them, and nobody marked that way gets a follow-up.
 
@@ -275,6 +295,8 @@ The report is written from what the app found on their site:
 - **What to fix, most urgent first:** phone problems and mobile first, then schema, FAQ and service pages. Each one has *What I found*, *Why it matters* and *What to do*.
 - **Other things I noticed:** HTTPS, old copyright, thin homepage, missing H1, website builder.
 - **What is already working:** including a strong Google rating.
+
+Under the title, **Phone numbers** lists every number on record for them (needs connector version 8), so you can call while the report is open.
 
 Two tabs: **Reply email (report + your two offers)** and **Report only**. Edit anything in the box, then **Copy**, or **Create Gmail draft reply** to put it in your Drafts as a reply in their thread. That button only works once they have replied to your email (otherwise there is no thread to reply in; use Copy instead).
 
@@ -346,6 +368,15 @@ This is general guidance, not legal advice.
 
 Outside the US, create drafts and check each site before sending. The app shows these notes on the search form, in the email list and in the send confirmation.
 
+### Calling the phone numbers
+
+Also inside the app under "Sending limits and how to stay out of spam". General guidance, not legal advice.
+
+- **US:** calling a business line by hand is generally fine. Do not text, or use an autodialer or recorded message, without consent (TCPA), and skip personal mobiles on the National Do Not Call Registry.
+- **UK and Ireland:** check business numbers against the CTPS and personal or sole-trader numbers against the TPS before cold calling (in Ireland, the National Directory Database opt-out list).
+- **Canada, Australia, New Zealand:** check the national Do Not Call lists first.
+- Call in business hours, say who you are straight away, and stop if they say no. Never call fax or after-hours emergency lines for sales.
+
 ## Privacy: what is kept on the PC
 
 - **Only one file:** `%APPDATA%\ZFR Cold Reachout Agent\settings.json`. It holds your sheet connection and private key, your last search, your skip list, your name and address, your daily limit, your templates and your offers. Only values you changed are saved, so improved defaults arrive with updates.
@@ -382,6 +413,7 @@ cd prospect-finder
 npm install
 npm start          # run the app
 npm run build      # build it into dist\win-unpacked
+npm test           # self-test of the phone-number feature (sample pages in test\fixtures)
 ```
 
 To make a release zip: copy `dist\win-unpacked` into a folder named `App` and add `create-shortcuts.ps1` (from `release-extras\App`) inside it. Put `Create Desktop Shortcut.bat` and `READ ME.txt` (from `release-extras`) next to the `App` folder, zip the whole folder as `ZFR-Cold-Reachout-Agent-Windows.zip`, and attach it to a new GitHub release.
@@ -414,6 +446,8 @@ If the app quits straight away when started from VS Code's terminal, run `Remove
 | `engine/report.js` | The audit report (website breakdown) |
 | `engine/sheet.js` | Calls to the connector and reading rows back from the sheet |
 | `engine/periods.js` | Date ranges for loading earlier runs |
-| `apps-script/Code.gs` | The connector (version 7) pasted into the Google Sheet; the app fills in the private key when you copy it |
+| `engine/phones.js` | Every phone number and whose it is: country checks (libphonenumber-js), labels, merging, sheet text |
+| `test/` | `npm test`: sample pages and checks for the phone-number feature |
+| `apps-script/Code.gs` | The connector (version 8) pasted into the Google Sheet; the app fills in the private key when you copy it |
 | `release-extras/` | Files that go into the release zip next to the `App` folder |
 | `assets/icon.png` | App icon (the ZFR monogram) |
